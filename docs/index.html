@@ -35,7 +35,13 @@
   #push, #shownotif { border-color:#333; background:transparent; color:#9c9; font-size:clamp(0.75rem, 3vw, 0.9rem); }
 
   .history { margin-top:2.5em; text-align:left; }
-  .history h2 { font-size:0.95rem; font-weight:500; opacity:0.7; margin:0 0 0.6em; }
+  .history-header { display:flex; align-items:center; justify-content:space-between; gap:0.5em; margin:0 0 0.6em; }
+  .history h2 { font-size:0.95rem; font-weight:500; opacity:0.7; margin:0; }
+  .calendar-link {
+    font-size:0.8rem; color:#9c9; text-decoration:none; padding:0.25em 0.7em;
+    border:1px solid #333; border-radius:1em;
+  }
+  .calendar-link:hover { background:#222; border-color:#444; }
   .day-toggle { display:flex; gap:0.4em; margin-bottom:0.8em; flex-wrap:wrap; }
   .day-btn {
     font-size:0.8rem; padding:0.4em 0.8em; border-radius:1em; border:1px solid #333;
@@ -70,7 +76,10 @@
       <button id="shownotif">Vis notifikation</button>
     </div>
     <div class="history">
-      <h2>Morgen-historik (07-09)</h2>
+      <div class="history-header">
+        <h2>Morgen-historik (07-09)</h2>
+        <a class="calendar-link" href="calendar.html">Kalender →</a>
+      </div>
       <div class="day-toggle" id="day-toggle"></div>
       <div id="history-body"><div class="history-empty">Indlæser…</div></div>
     </div>
@@ -146,7 +155,8 @@ function weekdayDatesFrom(monday) {
 
 function renderHistoryDay() {
   const body = document.getElementById('history-body');
-  const snapshots = (historyWeek && historyWeek.days && historyWeek.days[selectedDate]) || [];
+  const allSnapshots = (historyWeek && historyWeek.days && historyWeek.days[selectedDate]) || [];
+  const snapshots = allSnapshots.filter((s) => s.time >= '07:00' && s.time < '09:00');
   if (snapshots.length === 0) {
     body.innerHTML = '<div class="history-empty">Ingen målinger denne dag.</div>';
     return;
