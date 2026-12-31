@@ -31,6 +31,7 @@
   }
 
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { scrollbar-gutter: stable; }
   html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); overflow-x: hidden; }
   body {
     font-family: var(--font-sans);
@@ -139,6 +140,7 @@
     align-items: center;
     gap: 0.45rem;
     font-size: 0.8rem;
+    line-height: 1;
     color: var(--text-secondary);
   }
   .dot {
@@ -147,6 +149,7 @@
     border-radius: 50%;
     background: var(--accent);
     flex-shrink: 0;
+    transform: translateY(1px);
   }
   .dot.low { background: var(--danger); }
 
@@ -441,12 +444,12 @@
   /* Landscape / Tesla Infotainment & Desktop layout */
   @media (min-width: 860px) {
     body {
-      padding: 2rem 2.25rem;
-      justify-content: center;
+      padding: 1.75rem 2.25rem;
     }
     .shell {
-      max-width: 1020px;
+      max-width: 1040px;
       gap: 1.5rem;
+      margin: auto 0;
     }
     .brand h1 { font-size: 1.15rem; }
     .brand-sub { font-size: 0.84rem; }
@@ -454,12 +457,16 @@
     .grid {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
       gap: 1.25rem;
+      height: 640px;
       align-items: stretch;
     }
-    .card-live {
+    .card {
+      height: 100%;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
+    }
+    .card-live .kv-strip {
+      margin-top: auto;
     }
     .live-body { padding: 1.75rem 1.75rem 1.5rem; }
     #count { font-size: clamp(5rem, 10vw, 7rem); }
@@ -468,13 +475,20 @@
     .kv-val { font-size: 1rem; }
     .live-footer { padding: 1.25rem 1.75rem 1.5rem; }
     .btn { min-height: 48px; font-size: 0.95rem; }
-    .card-head { padding: 1.25rem 1.5rem; }
+    .card-head { padding: 1.25rem 1.5rem; flex-shrink: 0; }
     .card-head h2 { font-size: 1rem; }
-    .history-body { padding: 1.25rem 1.5rem; }
+    .history-body {
+      padding: 1.25rem 1.5rem;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .day-toggle { flex-shrink: 0; }
     .day-btn { min-height: 50px; }
     .day-btn .d-name { font-size: 0.84rem; }
     .day-btn .d-date { font-size: 0.74rem; }
-    .history-scroll { max-height: 420px; overflow-y: auto; padding-right: 0.2rem; }
+    .history-scroll { flex: 1; min-height: 0; overflow-y: auto; padding-right: 0.2rem; }
     table.history-table td { padding: 0.6rem 0.4rem; }
     table.history-table td.time { font-size: 0.86rem; }
     table.history-table td.count { font-size: 0.9rem; }

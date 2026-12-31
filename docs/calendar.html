@@ -31,6 +31,7 @@
   }
 
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { scrollbar-gutter: stable; }
   html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); overflow-x: hidden; }
   body {
     font-family: var(--font-sans);
@@ -38,12 +39,14 @@
     min-height: 100dvh;
     padding: max(0.9rem, env(safe-area-inset-top)) max(0.85rem, env(safe-area-inset-right))
              max(2rem, env(safe-area-inset-bottom)) max(0.85rem, env(safe-area-inset-left));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
   }
 
   .shell {
     width: 100%;
     max-width: 1040px;
-    margin: 0 auto;
     display: flex;
     flex-direction: column;
     gap: 1.25rem;
@@ -294,8 +297,8 @@
     align-items: center;
     gap: 0.85rem;
   }
-  .legend-item { display: inline-flex; align-items: center; gap: 0.35rem; }
-  .dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+  .legend-item { display: inline-flex; align-items: center; gap: 0.35rem; line-height: 1; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; transform: translateY(1px); }
   .dot.ok  { background: var(--accent); }
   .dot.low { background: var(--danger); }
 
@@ -441,34 +444,60 @@
 
   /* Landscape / Tesla Infotainment & Desktop layout */
   @media (min-width: 860px) {
-    body { padding: 2rem 2.25rem 2.5rem; }
-    .shell { gap: 1.5rem; }
+    body {
+      padding: 1.75rem 2.25rem;
+    }
+    .shell {
+      gap: 1.5rem;
+      margin: auto 0;
+    }
     .brand h1 { font-size: 1.15rem; }
     .brand-sub { font-size: 0.84rem; }
     .nav-tab { min-height: 42px; padding: 0 1.15rem; font-size: 0.92rem; }
     .grid {
       grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
       gap: 1.25rem;
+      height: 640px;
+      align-items: stretch;
     }
-    .cal-head { padding: 1.15rem 1.35rem; }
+    .card {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+    .cal-head { padding: 1.15rem 1.35rem; flex-shrink: 0; }
     .month-title { font-size: 1.08rem; }
     button.ctrl { min-height: 44px; padding: 0 0.95rem; font-size: 0.88rem; }
     button.ctrl.icon { width: 44px; font-size: 1.2rem; }
     .window-btn { min-height: 38px; padding: 0 0.95rem; font-size: 0.84rem; }
-    .cal-body { padding: 1.15rem 1.35rem 1.25rem; }
+    .cal-body { padding: 1.1rem 1.35rem; flex: 1; min-height: 0; }
     .cal-weekdays, .cal-grid { gap: 0.4rem; }
     .cal-weekdays div { font-size: 0.78rem; }
-    .cal-cell { height: 4.1rem; padding: 0.45rem 0.25rem; }
+    .cal-cell { height: 3.95rem; padding: 0.42rem 0.25rem; }
     .cell-day { font-size: 0.76rem; }
     .cell-val { font-size: 1rem; }
-    .cal-footer { padding: 0.85rem 1.35rem; font-size: 0.78rem; }
-    .day-head { padding: 1.2rem 1.4rem; }
+    .cal-footer { padding: 0.85rem 1.35rem; font-size: 0.78rem; flex-shrink: 0; }
+    .day-head { padding: 1.2rem 1.4rem; flex-shrink: 0; }
     .day-head h2 { font-size: 1.08rem; }
-    .kv { padding: 1rem 1.2rem; }
+    #day-content {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .empty-state { margin: auto; }
+    .kv-strip { flex-shrink: 0; }
+    .kv { padding: 0.95rem 1.2rem; }
     .kv-val { font-size: 1.35rem; }
-    .chart-section { padding: 1.15rem 1.4rem 0.85rem; }
-    .table-wrap { padding: 0.6rem 1.4rem 1rem; }
-    .table-scroll { max-height: 340px; }
+    .chart-section { padding: 1rem 1.4rem 0.75rem; flex-shrink: 0; }
+    .table-wrap {
+      padding: 0.5rem 1.4rem 0.85rem;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .table-scroll { flex: 1; min-height: 0; max-height: none; overflow-y: auto; }
     table.history-table td { padding: 0.56rem 0.35rem; }
     table.history-table td.time { font-size: 0.84rem; }
     table.history-table td.count { font-size: 0.88rem; }
