@@ -3,7 +3,6 @@ const ID_LEVEL = 3;
 const THRESHOLD = 20;
 const STATE_KEY = "state";
 const TIMEZONE = "Europe/Copenhagen";
-const SNAPSHOT_HOURS = [7, 8]; // record history entries during the 07:00-08:59 local window
 const VAPID_SUBJECT = "mailto:pkm@grafikr.dk";
 // Public half of the VAPID key pair — not secret, must match docs/index.html's VAPID_PUBLIC_KEY.
 const VAPID_PUBLIC_KEY = "BMXdPepcic_OEKsEY-agIMF1lvxUQWCgOai38w8E2f5D5YVNz5mcwE4N0X6GuFLEqHGFYQbNsmW1heVkmZMcr4w";
@@ -34,9 +33,20 @@ async function fetchLive() {
   return { available: entry.availableCount, max: entry.max_count };
 }
 
-async function checkState(env) {
+async function liveState() {
   const { available, max } = await fetchLive();
-  const below = available <= THRESHOLD;
+  return {
+    available,
+    max,
+    threshold: THRESHOLD,
+    below_threshold: available <= THRESHOLD,
+    checked_at: new Date().toISOString(),
+  };
+}
+
+async function checkState(env) {
+  const state = await liveState();
+  const below = state.below_threshold;
 
   const prevRaw = await env.PARK_KV.get(STATE_KEY);
   const prev = prevRaw ? JSON.parse(prevRaw) : null;
@@ -46,14 +56,10 @@ async function checkState(env) {
   if (below && !wasBelow) crossed = "low";
   else if (!below && wasBelow) crossed = "normal";
 
-  const state = {
-    available,
-    max,
-    threshold: THRESHOLD,
-    below_threshold: below,
-    checked_at: new Date().toISOString(),
-  };
-  await env.PARK_KV.put(STATE_KEY, JSON.stringify(state));
+  // Only persist state when threshold status changes (or on first run) to preserve KV write quota.
+  if (!prev || prev.below_threshold !== below) {
+    await env.PARK_KV.put(STATE_KEY, JSON.stringify(state));
+  }
   return { state, crossed };
 }
 
@@ -89,22 +95,34 @@ function weekdayDatesFrom(monday) {
   return dates;
 }
 
-async function recordMorningSnapshot(env, state) {
+function weekMondaysInMonth(year, month) {
+  const firstDay = `${year}-${String(month).padStart(2, "0")}-01`;
+  const lastDate = new Date(Date.UTC(year, month, 0)); // day 0 of next month = last day of target month
+  const mondays = [];
+  const d = new Date(mondayOfWeek(firstDay) + "T00:00:00Z");
+  while (d <= lastDate) {
+    mondays.push(d.toISOString().slice(0, 10));
+    d.setUTCDate(d.getUTCDate() + 7);
+  }
+  return mondays;
+}
+
+async function recordSnapshot(env, state) {
   const { dateStr, hour, minute } = localParts(new Date(), TIMEZONE);
-  if (!SNAPSHOT_HOURS.includes(hour)) return;
   // Separate prefix from the legacy "history:<date>" single-day keys — reusing that
   // prefix for "history:<mondayDate>" collided whenever a week's Monday fell on a date
   // that already held an old-format array, silently discarding every write after it
   // (JSON.stringify on an array drops non-index properties like week[dateStr] = ...).
   const weekKey = "week:" + mondayOfWeek(dateStr);
   const raw = await env.PARK_KV.get(weekKey);
-  const week = raw ? JSON.parse(raw) : {};
+  const parsed = raw ? JSON.parse(raw) : {};
+  const week = parsed && !Array.isArray(parsed) ? parsed : {};
   const dayList = week[dateStr] || [];
   const time = `${String(hour).padStart(2, "0")}:${minute}`;
   if (dayList.some((s) => s.time === time)) return; // already recorded this minute
   dayList.push({ time, available: state.available, max: state.max });
   week[dateStr] = dayList;
-  await env.PARK_KV.put(weekKey, JSON.stringify(week), { expirationTtl: 60 * 60 * 24 * 90 });
+  await env.PARK_KV.put(weekKey, JSON.stringify(week));
 }
 
 // ---- base64url helpers ----
@@ -271,6 +289,36 @@ export default {
       return new Response(null, { headers: cors });
     }
 
+    if (url.pathname === "/history/month") {
+      const monthParam = url.searchParams.get("month") || localParts(new Date(), TIMEZONE).dateStr.slice(0, 7);
+      const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(monthParam);
+      if (!match) {
+        return new Response(JSON.stringify({ error: "invalid month, expected YYYY-MM" }), {
+          status: 400,
+          headers: { "Content-Type": "application/json", ...cors },
+        });
+      }
+      const year = parseInt(match[1], 10);
+      const month = parseInt(match[2], 10);
+      const mondays = weekMondaysInMonth(year, month);
+      const rawWeeks = await Promise.all(mondays.map((m) => env.PARK_KV.get("week:" + m)));
+      const prefix = monthParam + "-";
+      const days = {};
+      for (const raw of rawWeeks) {
+        if (!raw) continue;
+        const week = JSON.parse(raw);
+        if (!week || Array.isArray(week)) continue;
+        for (const [dateStr, snapshots] of Object.entries(week)) {
+          if (dateStr.startsWith(prefix)) {
+            days[dateStr] = snapshots;
+          }
+        }
+      }
+      return new Response(JSON.stringify({ month: monthParam, days }), {
+        headers: { "Content-Type": "application/json", ...cors },
+      });
+    }
+
     if (url.pathname === "/history") {
       const dateParam = url.searchParams.get("date") || localParts(new Date(), TIMEZONE).dateStr;
       const weekStart = mondayOfWeek(dateParam);
@@ -298,7 +346,7 @@ export default {
 
     if (url.pathname === "/test-push") {
       try {
-        const { state } = await checkState(env);
+        const state = await liveState();
         const result = await pushToAll(env, { kind: "update", ...state }, "low", 900);
         return new Response(JSON.stringify(result), { headers: { "Content-Type": "application/json", ...cors } });
       } catch (err) {
@@ -312,7 +360,7 @@ export default {
     if (url.pathname === "/test-alert") {
       try {
         const kind = url.searchParams.get("kind") === "normal" ? "alert-normal" : "alert-low";
-        const { state } = await checkState(env);
+        const state = await liveState();
         const result = await pushToAll(env, { kind, ...state }, "high", 600);
         return new Response(JSON.stringify(result), { headers: { "Content-Type": "application/json", ...cors } });
       } catch (err) {
@@ -340,7 +388,7 @@ export default {
     }
 
     try {
-      const { state } = await checkState(env);
+      const state = await liveState();
       return new Response(JSON.stringify(state), { headers: { "Content-Type": "application/json", ...cors } });
     } catch (err) {
       return new Response(JSON.stringify({ error: String(err) }), {
@@ -354,7 +402,7 @@ export default {
     ctx.waitUntil(
       (async () => {
         const { state, crossed } = await checkState(env);
-        await recordMorningSnapshot(env, state);
+        await recordSnapshot(env, state);
         // Routine glance update: low urgency + long TTL — Android/Chrome may hold this
         // until the phone wakes from Doze rather than deliver it immediately, which is
         // the desired "quiet while locked, fresh when you check" behavior.
