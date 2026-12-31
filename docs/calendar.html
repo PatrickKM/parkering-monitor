@@ -2,7 +2,7 @@
 <html lang="da">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kalender — P Gasværksgrunden</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg">
@@ -11,199 +11,533 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
-  * { box-sizing: border-box; }
+  :root {
+    --bg: #111111;
+    --surface: #161616;
+    --surface-hover: #1e1e1e;
+    --surface-active: #262626;
+    --border: #262626;
+    --border-strong: #383838;
+    --text: #eeeeee;
+    --text-secondary: #a1a1a1;
+    --text-muted: #737373;
+    --accent: #99cc99;
+    --danger: #ff5555;
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); overflow-x: hidden; }
   body {
-    font-family: system-ui, sans-serif; background:#111; color:#eee; margin:0;
-    min-height:100vh; padding:1.25rem 1rem 2.5rem;
-  }
-  .wrap { width:100%; max-width:960px; margin:0 auto; }
-
-  .topbar {
-    display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap;
-    gap:0.75rem; margin-bottom:1.25rem;
-  }
-  .back-link {
-    color:#bbb; text-decoration:none; font-size:0.85rem; padding:0.4em 0.9em;
-    border:1px solid #333; border-radius:2em; background:#181818;
-  }
-  .back-link:hover { color:#eee; border-color:#555; }
-  .topbar h1 { font-size:1rem; font-weight:500; opacity:0.8; margin:0; }
-
-  .window-toggle { display:inline-flex; border:1px solid #333; border-radius:2em; overflow:hidden; background:#181818; }
-  .window-btn {
-    font-family:inherit; font-size:0.8rem; padding:0.4em 0.9em; border:0;
-    background:transparent; color:#999; cursor:pointer;
-  }
-  .window-btn.active { background:#2a2a2a; color:#eee; }
-
-  .layout { display:grid; grid-template-columns:1fr; gap:1.25rem; align-items:start; }
-  @media (min-width: 820px) {
-    body { padding:2rem 1.5rem 3rem; }
-    .layout { grid-template-columns: 1.05fr 0.95fr; }
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    min-height: 100dvh;
+    padding: max(0.9rem, env(safe-area-inset-top)) max(0.85rem, env(safe-area-inset-right))
+             max(2rem, env(safe-area-inset-bottom)) max(0.85rem, env(safe-area-inset-left));
   }
 
-  .panel {
-    background:#181818; border:1px solid #262626; border-radius:1rem; padding:1.2rem;
+  .shell {
+    width: 100%;
+    max-width: 1040px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
   }
 
-  .month-bar {
-    display:flex; align-items:center; justify-content:space-between; gap:0.5rem;
-    margin-bottom:1rem;
+  /* Header */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
   }
-  .month-nav { display:flex; align-items:center; gap:0.4rem; }
+  .brand { min-width: 0; }
+  .brand h1 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    margin: 0;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .brand-sub {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-top: 0.15rem;
+  }
+
+  /* Shadcn-style segmented tabs */
+  .nav-tabs {
+    display: inline-flex;
+    align-items: center;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 3px;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+  .nav-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+    padding: 0 0.85rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.84rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    text-decoration: none;
+    transition: color 0.15s, background 0.15s;
+  }
+  .nav-tab:hover { color: var(--text); }
+  .nav-tab.active {
+    background: var(--surface-active);
+    color: var(--text);
+  }
+
+  /* Layout */
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    align-items: start;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    min-width: 0;
+  }
+
+  /* Calendar Card Header */
+  .cal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    padding: 1rem 1rem 0.9rem;
+    border-bottom: 1px solid var(--border);
+  }
   .month-title {
-    font-size:1.05rem; font-weight:600; text-transform:capitalize;
-    min-width:9.5em; text-align:center;
+    font-size: 0.98rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+  .cal-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+  .btn-group {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: var(--bg);
   }
   button.ctrl {
-    font-family:inherit; font-size:0.85rem; padding:0.35em 0.75em;
-    border-radius:1.5em; border:1px solid #333; background:#1c1c1c; color:#eee; cursor:pointer;
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 500;
+    min-height: 38px;
+    padding: 0 0.75rem;
+    border: 0;
+    border-right: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s, color 0.15s;
   }
-  button.ctrl:hover { border-color:#555; background:#252525; }
-  button.ctrl:active { background:#2e2e2e; }
-  button.ctrl.icon { width:2.1em; height:2.1em; padding:0; display:inline-flex; align-items:center; justify-content:center; font-size:1rem; }
+  button.ctrl:last-child { border-right: 0; }
+  button.ctrl:hover { background: var(--surface-hover); color: var(--text); }
+  button.ctrl:active { background: var(--surface-active); }
+  button.ctrl.icon {
+    width: 38px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    line-height: 1;
+  }
 
+  .window-toggle {
+    display: inline-flex;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 3px;
+    gap: 2px;
+  }
+  .window-btn {
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 500;
+    min-height: 32px;
+    padding: 0 0.7rem;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s, color 0.15s;
+  }
+  .window-btn:hover { color: var(--text-secondary); }
+  .window-btn.active {
+    background: var(--surface-active);
+    color: var(--text);
+  }
+
+  /* Calendar Grid Body */
+  .cal-body {
+    padding: 0.85rem 0.75rem 1rem;
+  }
   .cal-weekdays, .cal-grid {
-    display:grid; grid-template-columns:repeat(7, 1fr); gap:0.35rem;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.3rem;
+    width: 100%;
   }
-  .cal-weekdays { margin-bottom:0.4rem; }
+  .cal-weekdays { margin-bottom: 0.4rem; }
   .cal-weekdays div {
-    text-align:center; font-size:0.72rem; opacity:0.55; font-weight:500; padding:0.2em 0;
+    text-align: center;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    font-weight: 500;
+    padding: 0.15rem 0;
   }
-  .cal-weekdays div.weekend { opacity:0.38; }
+  .cal-weekdays div.weekend { opacity: 0.6; }
 
   .cal-cell {
-    font-family:inherit; position:relative; aspect-ratio:1 / 0.95; min-height:3.2rem;
-    border-radius:0.65rem; border:1px solid #242424; background:#141414; color:#ddd;
-    display:flex; flex-direction:column; align-items:center; justify-content:space-between;
-    padding:0.35rem 0.2rem; cursor:pointer; transition:border-color 0.12s, background 0.12s;
+    font-family: inherit;
+    min-width: 0;
+    width: 100%;
+    height: 3.3rem;
+    border-radius: var(--radius-md);
+    border: 1px solid #222222;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.32rem 0.15rem;
+    cursor: pointer;
+    transition: border-color 0.12s, background 0.12s;
   }
-  .cal-cell:hover { border-color:#444; background:#1c1c1c; }
-  .cal-cell.empty { background:transparent; border-color:transparent; cursor:default; pointer-events:none; }
-  .cal-cell.weekend { background:#121212; }
-  .cal-cell.future { opacity:0.45; }
-  .cal-cell.today { border-color:#666; }
-  .cal-cell.selected { border-color:#eee !important; box-shadow:0 0 0 1px #eee inset; }
+  .cal-cell:hover { border-color: var(--border-strong); background: var(--surface-hover); }
+  .cal-cell.empty { background: transparent; border-color: transparent; cursor: default; pointer-events: none; }
+  .cal-cell.weekend { background: #0e0e0e; }
+  .cal-cell.future { opacity: 0.38; }
+  .cal-cell.today { border-color: #4a4a4a; }
+  .cal-cell.is-low {
+    background: rgba(255, 85, 85, 0.07);
+    border-color: rgba(255, 85, 85, 0.3);
+  }
+  .cal-cell.selected {
+    background: var(--surface-hover);
+    border-color: var(--text) !important;
+    box-shadow: 0 0 0 1px var(--text) inset;
+  }
 
-  .cal-cell.lvl-low { background:rgba(255, 85, 85, 0.12); border-color:rgba(255, 85, 85, 0.32); }
-  .cal-cell.lvl-mid { background:rgba(240, 180, 41, 0.1); border-color:rgba(240, 180, 41, 0.28); }
-  .cal-cell.lvl-ok  { background:rgba(126, 200, 126, 0.09); border-color:rgba(126, 200, 126, 0.24); }
+  .cell-day {
+    font-size: 0.7rem;
+    font-family: var(--font-mono);
+    color: var(--text-muted);
+    line-height: 1;
+  }
+  .cal-cell.today .cell-day {
+    color: var(--text);
+    font-weight: 700;
+  }
+  .cell-val {
+    font-size: 0.86rem;
+    font-family: var(--font-mono);
+    font-weight: 600;
+    line-height: 1.1;
+    color: var(--accent);
+  }
+  .cell-val.low { color: var(--danger); }
+  .cell-val.none { font-size: 0.72rem; font-weight: 400; color: #3a3a3a; }
 
-  .cell-day { font-size:0.75rem; opacity:0.7; line-height:1; }
-  .cal-cell.today .cell-day { font-weight:700; opacity:1; }
-  .cell-val { font-size:0.9rem; font-weight:700; line-height:1.1; }
-  .cell-val.lvl-low { color:#ff5555; }
-  .cell-val.lvl-mid { color:#f0b429; }
-  .cell-val.lvl-ok  { color:#7ec87e; }
-  .cell-val.none { font-size:0.7rem; font-weight:400; opacity:0.25; }
-
+  .cal-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+    border-top: 1px solid var(--border);
+    font-size: 0.74rem;
+    color: var(--text-muted);
+  }
   .legend {
-    display:flex; flex-wrap:wrap; align-items:center; gap:0.8rem;
-    margin-top:0.9rem; font-size:0.75rem; opacity:0.65;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.85rem;
   }
-  .legend-item { display:inline-flex; align-items:center; gap:0.35rem; }
-  .dot { width:0.55rem; height:0.55rem; border-radius:50%; display:inline-block; }
-  .dot.low { background:#ff5555; }
-  .dot.mid { background:#f0b429; }
-  .dot.ok  { background:#7ec87e; }
+  .legend-item { display: inline-flex; align-items: center; gap: 0.35rem; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+  .dot.ok  { background: var(--accent); }
+  .dot.low { background: var(--danger); }
 
-  .cal-status { font-size:0.8rem; opacity:0.6; margin-top:0.6rem; min-height:1.1em; }
-
-  .day-header { margin:0 0 0.9rem; }
-  .day-header h2 { font-size:1rem; font-weight:600; margin:0; text-transform:capitalize; }
-  .day-sub { font-size:0.78rem; opacity:0.55; margin-top:0.2rem; }
-
-  .stats {
-    display:grid; grid-template-columns:repeat(3, 1fr); gap:0.5rem; margin-bottom:1rem;
+  .cal-status {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    line-height: 1.35;
   }
-  .stat {
-    background:#141414; border:1px solid #242424; border-radius:0.65rem; padding:0.6rem 0.7rem;
-  }
-  .stat-label { font-size:0.7rem; opacity:0.55; }
-  .stat-val { font-size:1.15rem; font-weight:700; margin-top:0.15rem; }
-  .stat-val.low { color:#ff5555; }
-  .stat-meta { font-size:0.7rem; opacity:0.5; margin-top:0.1rem; }
+  .cal-status.warn { color: var(--text-secondary); }
 
-  .chart-wrap {
-    position:relative; background:#141414; border:1px solid #242424;
-    border-radius:0.75rem; padding:0.75rem 0.65rem 0.5rem; margin-bottom:1rem;
+  /* Selected Day Card */
+  .day-head {
+    padding: 1.05rem 1.2rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .day-head h2 {
+    font-size: 0.98rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    margin: 0;
+  }
+  .day-sub {
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    margin-top: 0.18rem;
+  }
+
+  .kv-strip {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-bottom: 1px solid var(--border);
+  }
+  .kv {
+    padding: 0.85rem 1rem;
+    border-right: 1px solid var(--border);
+    min-width: 0;
+  }
+  .kv:last-child { border-right: 0; }
+  .kv-label { font-size: 0.72rem; color: var(--text-muted); }
+  .kv-val {
+    font-size: 1.2rem;
+    font-weight: 700;
+    font-family: var(--font-mono);
+    letter-spacing: -0.03em;
+    margin-top: 0.2rem;
+    color: var(--text);
+  }
+  .kv-val.ok { color: var(--accent); }
+  .kv-val.low { color: var(--danger); }
+  .kv-meta {
+    font-size: 0.72rem;
+    font-family: var(--font-mono);
+    color: var(--text-muted);
+    margin-top: 0.12rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .chart-section {
+    padding: 1rem 1.1rem 0.75rem;
+    border-bottom: 1px solid var(--border);
   }
   .chart-readout {
-    display:flex; justify-content:space-between; align-items:center;
-    font-size:0.78rem; opacity:0.75; margin-bottom:0.4rem; min-height:1.2em;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.76rem;
+    font-family: var(--font-mono);
+    color: var(--text-muted);
+    margin-bottom: 0.5rem;
+    min-height: 1.25em;
   }
-  .chart-svg { width:100%; height:170px; display:block; touch-action:pan-y; }
+  .chart-readout strong { color: var(--text); font-weight: 600; }
+  .chart-svg {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 440 / 175;
+    display: block;
+    touch-action: pan-y;
+    user-select: none;
+  }
 
-  .table-scroll { max-height:320px; overflow-y:auto; padding-right:0.2rem; }
-  table.history-table { width:100%; border-collapse:collapse; font-size:0.88rem; }
-  table.history-table td { padding:0.4em 0.25em; border-bottom:1px solid #242424; }
-  table.history-table td.time { opacity:0.65; width:4.5em; font-variant-numeric:tabular-nums; }
-  table.history-table td.bar-cell { width:45%; padding-right:0.8rem; }
-  .mini-bar-track { height:5px; border-radius:3px; background:#222; overflow:hidden; }
-  .mini-bar-fill { height:100%; border-radius:3px; background:#7ec87e; }
-  .mini-bar-fill.mid { background:#f0b429; }
-  .mini-bar-fill.low { background:#ff5555; }
-  table.history-table td.count { text-align:right; font-weight:600; font-variant-numeric:tabular-nums; }
-  table.history-table tr.low td.count { color:#ff5555; }
+  .table-wrap {
+    padding: 0.5rem 1.1rem 0.85rem;
+  }
+  .table-scroll {
+    max-height: 310px;
+    overflow-y: auto;
+    padding-right: 0.2rem;
+    scrollbar-width: thin;
+    scrollbar-color: #333 transparent;
+  }
+  table.history-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.84rem;
+  }
+  table.history-table tr { transition: background 0.12s; }
+  table.history-table tr:hover { background: var(--surface-hover); }
+  table.history-table td {
+    padding: 0.5rem 0.3rem;
+    border-bottom: 1px solid #1f1f1f;
+  }
+  table.history-table tr:last-child td { border-bottom: 0; }
+  table.history-table td.time {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    width: 4.5em;
+  }
+  table.history-table td.bar-cell {
+    width: 46%;
+    padding-right: 0.85rem;
+  }
+  .mini-bar-track { height: 3px; border-radius: 2px; background: #242424; overflow: hidden; }
+  .mini-bar-fill { height: 100%; border-radius: 2px; background: #666666; }
+  .mini-bar-fill.low { background: var(--danger); }
+  table.history-table td.count {
+    text-align: right;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+  }
+  table.history-table td.count span.denom { color: var(--text-muted); font-weight: 400; }
+  table.history-table tr.low td.count { color: var(--danger); }
 
-  .empty-state { font-size:0.88rem; opacity:0.55; padding:1.5rem 0; text-align:center; }
+  .empty-state {
+    font-size: 0.86rem;
+    color: var(--text-muted);
+    padding: 2.5rem 1rem;
+    text-align: center;
+  }
+
+  @media (max-width: 460px) {
+    .cal-controls { width: 100%; justify-content: space-between; }
+    .cal-cell { height: 3.1rem; border-radius: 6px; }
+    .cell-val { font-size: 0.82rem; }
+  }
+
+  /* Landscape / Tesla Infotainment & Desktop layout */
+  @media (min-width: 860px) {
+    body { padding: 2rem 2.25rem 2.5rem; }
+    .shell { gap: 1.5rem; }
+    .brand h1 { font-size: 1.15rem; }
+    .brand-sub { font-size: 0.84rem; }
+    .nav-tab { min-height: 42px; padding: 0 1.15rem; font-size: 0.92rem; }
+    .grid {
+      grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+      gap: 1.25rem;
+    }
+    .cal-head { padding: 1.15rem 1.35rem; }
+    .month-title { font-size: 1.08rem; }
+    button.ctrl { min-height: 44px; padding: 0 0.95rem; font-size: 0.88rem; }
+    button.ctrl.icon { width: 44px; font-size: 1.2rem; }
+    .window-btn { min-height: 38px; padding: 0 0.95rem; font-size: 0.84rem; }
+    .cal-body { padding: 1.15rem 1.35rem 1.25rem; }
+    .cal-weekdays, .cal-grid { gap: 0.4rem; }
+    .cal-weekdays div { font-size: 0.78rem; }
+    .cal-cell { height: 4.1rem; padding: 0.45rem 0.25rem; }
+    .cell-day { font-size: 0.76rem; }
+    .cell-val { font-size: 1rem; }
+    .cal-footer { padding: 0.85rem 1.35rem; font-size: 0.78rem; }
+    .day-head { padding: 1.2rem 1.4rem; }
+    .day-head h2 { font-size: 1.08rem; }
+    .kv { padding: 1rem 1.2rem; }
+    .kv-val { font-size: 1.35rem; }
+    .chart-section { padding: 1.15rem 1.4rem 0.85rem; }
+    .table-wrap { padding: 0.6rem 1.4rem 1rem; }
+    .table-scroll { max-height: 340px; }
+    table.history-table td { padding: 0.56rem 0.35rem; }
+    table.history-table td.time { font-size: 0.84rem; }
+    table.history-table td.count { font-size: 0.88rem; }
+  }
 </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="topbar">
-      <div style="display:flex; align-items:center; gap:0.75rem;">
-        <a class="back-link" href="index.html">← Tilbage</a>
-        <h1>P Gasværksgrunden — Kalender</h1>
+  <div class="shell">
+    <header class="header">
+      <div class="brand">
+        <h1>P Gasværksgrunden</h1>
+        <div class="brand-sub">Jernbanegade, Randers</div>
       </div>
-      <div class="window-toggle" role="group" aria-label="Tidsvindue">
-        <button type="button" class="window-btn active" data-window="all">Hele døgnet</button>
-        <button type="button" class="window-btn" data-window="morning">07–09</button>
-      </div>
-    </div>
+      <nav class="nav-tabs" aria-label="Navigation">
+        <a class="nav-tab" href="index.html">Oversigt</a>
+        <a class="nav-tab active" href="calendar.html">Kalender</a>
+      </nav>
+    </header>
 
-    <div class="layout">
-      <section class="panel">
-        <div class="month-bar">
-          <div class="month-nav">
-            <button type="button" class="ctrl icon" id="prev-month" aria-label="Forrige måned">‹</button>
-            <div class="month-title" id="month-title">—</div>
-            <button type="button" class="ctrl icon" id="next-month" aria-label="Næste måned">›</button>
+    <main class="grid">
+      <section class="card">
+        <div class="cal-head">
+          <div class="month-title" id="month-title">—</div>
+          <div class="cal-controls">
+            <div class="window-toggle" role="group" aria-label="Tidsvindue">
+              <button type="button" class="window-btn active" data-window="all">24t</button>
+              <button type="button" class="window-btn" data-window="morning">07–09</button>
+            </div>
+            <div class="btn-group">
+              <button type="button" class="ctrl icon" id="prev-month" aria-label="Forrige måned">‹</button>
+              <button type="button" class="ctrl" id="today-btn">I dag</button>
+              <button type="button" class="ctrl icon" id="next-month" aria-label="Næste måned">›</button>
+            </div>
           </div>
-          <button type="button" class="ctrl" id="today-btn">I dag</button>
         </div>
 
-        <div class="cal-weekdays">
-          <div>Man</div><div>Tir</div><div>Ons</div><div>Tor</div><div>Fre</div>
-          <div class="weekend">Lør</div><div class="weekend">Søn</div>
+        <div class="cal-body">
+          <div class="cal-weekdays">
+            <div>Man</div><div>Tir</div><div>Ons</div><div>Tor</div><div>Fre</div>
+            <div class="weekend">Lør</div><div class="weekend">Søn</div>
+          </div>
+          <div class="cal-grid" id="cal-grid"></div>
         </div>
-        <div class="cal-grid" id="cal-grid"></div>
 
-        <div class="legend">
-          <span>Laveste ledige:</span>
-          <span class="legend-item"><span class="dot low"></span>≤ 20</span>
-          <span class="legend-item"><span class="dot mid"></span>21–50</span>
-          <span class="legend-item"><span class="dot ok"></span>&gt; 50</span>
+        <div class="cal-footer">
+          <div class="legend">
+            <span>Laveste:</span>
+            <span class="legend-item"><span class="dot ok"></span>&gt; 20</span>
+            <span class="legend-item"><span class="dot low"></span>≤ 20</span>
+          </div>
+          <div class="cal-status" id="cal-status"></div>
         </div>
-        <div class="cal-status" id="cal-status"></div>
       </section>
 
-      <section class="panel" id="day-panel">
-        <div class="day-header">
+      <section class="card" id="day-panel">
+        <div class="day-head">
           <h2 id="day-title">—</h2>
           <div class="day-sub" id="day-sub"></div>
         </div>
         <div id="day-content"><div class="empty-state">Indlæser…</div></div>
       </section>
-    </div>
+    </main>
   </div>
 
 <script>
 const WORKER_URL = 'https://parking-proxy.patrickkoomadsen.workers.dev';
 const THRESHOLD = 20;
-const MID_THRESHOLD = 50;
 
-const todayStr = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD in local time
+const todayStr = new Date().toLocaleDateString('en-CA');
 const currentMonthStr = todayStr.slice(0, 7);
 
 const monthCache = new Map();
@@ -214,6 +548,27 @@ let selectedDate;
 
 function pad2(n) { return String(n).padStart(2, '0'); }
 function monthKey(y, m) { return `${y}-${pad2(m)}`; }
+function capFirst(str) { return str ? str.charAt(0).toUpperCase() + str.slice(1) : str; }
+
+function mondayOfWeek(dateStr) {
+  const d = new Date(dateStr + 'T00:00:00Z');
+  const day = d.getUTCDay();
+  const diff = day === 0 ? 6 : day - 1;
+  d.setUTCDate(d.getUTCDate() - diff);
+  return d.toISOString().slice(0, 10);
+}
+
+function weekMondaysInMonth(year, month) {
+  const firstDay = `${year}-${pad2(month)}-01`;
+  const lastDate = new Date(Date.UTC(year, month, 0));
+  const mondays = [];
+  const d = new Date(mondayOfWeek(firstDay) + 'T00:00:00Z');
+  while (d <= lastDate) {
+    mondays.push(d.toISOString().slice(0, 10));
+    d.setUTCDate(d.getUTCDate() + 7);
+  }
+  return mondays;
+}
 
 function initFromUrl() {
   const params = new URLSearchParams(location.search);
@@ -254,15 +609,34 @@ function filterSnapshots(snapshots) {
   return list.slice().sort((a, b) => a.time.localeCompare(b.time));
 }
 
-function levelClass(val) {
-  if (val <= THRESHOLD) return 'lvl-low';
-  if (val <= MID_THRESHOLD) return 'lvl-mid';
-  return 'lvl-ok';
-}
-
 function timeToMinutes(t) {
   const [h, m] = t.split(':').map(Number);
   return h * 60 + m;
+}
+
+async function fetchMonthViaWeeklyFallback(y, m) {
+  const key = monthKey(y, m);
+  const prefix = key + '-';
+  const mondays = weekMondaysInMonth(y, m);
+  const weeks = await Promise.all(
+    mondays.map(async (mon) => {
+      try {
+        const r = await fetch(`${WORKER_URL}/history?date=${mon}&_=${Date.now()}`, { cache: 'no-store' });
+        if (!r.ok) return null;
+        return await r.json();
+      } catch {
+        return null;
+      }
+    })
+  );
+  const days = {};
+  for (const w of weeks) {
+    if (!w || typeof w.days !== 'object') continue;
+    for (const [dateStr, snaps] of Object.entries(w.days)) {
+      if (dateStr.startsWith(prefix)) days[dateStr] = snaps;
+    }
+  }
+  return days;
 }
 
 async function fetchMonth(y, m, force = false) {
@@ -271,33 +645,42 @@ async function fetchMonth(y, m, force = false) {
     return monthCache.get(key);
   }
   const statusEl = document.getElementById('cal-status');
-  statusEl.textContent = 'Henter måned…';
+  statusEl.className = 'cal-status';
+  statusEl.textContent = 'Indlæser…';
+
   try {
     const r = await fetch(`${WORKER_URL}/history/month?month=${key}&_=${Date.now()}`, { cache: 'no-store' });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    const d = await r.json();
-    if (!d || typeof d.days !== 'object') {
-      throw new Error('Worker mangler /history/month (skal deployes)');
+    if (r.ok) {
+      const d = await r.json();
+      if (d && typeof d.days === 'object') {
+        monthCache.set(key, d.days);
+        statusEl.textContent = '';
+        return d.days;
+      }
     }
-    monthCache.set(key, d.days);
-    statusEl.textContent = '';
-    return d.days;
+    const fallbackDays = await fetchMonthViaWeeklyFallback(y, m);
+    monthCache.set(key, fallbackDays);
+    statusEl.className = 'cal-status warn';
+    statusEl.textContent = 'Ældre Worker-version — deploy worker.js for 24/7';
+    return fallbackDays;
   } catch (err) {
-    statusEl.textContent = 'Kunne ikke hente data: ' + err.message;
+    statusEl.className = 'cal-status warn';
+    statusEl.textContent = 'Fejl: ' + err.message;
     return monthCache.get(key) || {};
   }
 }
 
 function renderCalendar(daysMap) {
   const titleDate = new Date(Date.UTC(viewYear, viewMonth - 1, 1));
-  document.getElementById('month-title').textContent = titleDate.toLocaleDateString('da-DK', {
+  const rawTitle = titleDate.toLocaleDateString('da-DK', {
     month: 'long',
     year: 'numeric',
     timeZone: 'UTC',
   });
+  document.getElementById('month-title').textContent = capFirst(rawTitle);
 
   const grid = document.getElementById('cal-grid');
-  const firstDow = (titleDate.getUTCDay() + 6) % 7; // Mon=0..Sun=6
+  const firstDow = (titleDate.getUTCDay() + 6) % 7;
   const daysInMonth = new Date(Date.UTC(viewYear, viewMonth, 0)).getUTCDate();
 
   let html = '';
@@ -319,15 +702,16 @@ function renderCalendar(daysMap) {
       if (minVal === null || s.available < minVal) minVal = s.available;
     }
 
+    const isLow = minVal !== null && minVal <= THRESHOLD;
     const cls = ['cal-cell'];
     if (isWeekend) cls.push('weekend');
     if (isFuture) cls.push('future');
     if (isToday) cls.push('today');
+    if (isLow) cls.push('is-low');
     if (isSelected) cls.push('selected');
-    if (minVal !== null) cls.push(levelClass(minVal));
 
     const valHtml = minVal !== null
-      ? `<span class="cell-val ${levelClass(minVal)}">${minVal}</span>`
+      ? `<span class="cell-val${isLow ? ' low' : ''}">${minVal}</span>`
       : '<span class="cell-val none">–</span>';
 
     html += `<button type="button" class="${cls.join(' ')}" data-date="${dateStr}" aria-label="${dateStr}">
@@ -349,8 +733,8 @@ function renderCalendar(daysMap) {
 }
 
 function buildChartSvg(snaps, maxCap) {
-  const W = 420;
-  const H = 170;
+  const W = 440;
+  const H = 175;
   const pad = { top: 12, right: 12, bottom: 24, left: 32 };
   const plotW = W - pad.left - pad.right;
   const plotH = H - pad.top - pad.bottom;
@@ -368,7 +752,6 @@ function buildChartSvg(snaps, maxCap) {
     s,
   }));
 
-  // Split polyline if there is a gap > 35 minutes so missing intervals don't draw misleading lines
   const segments = [];
   let current = [];
   for (let i = 0; i < pts.length; i++) {
@@ -402,45 +785,45 @@ function buildChartSvg(snaps, maxCap) {
   const paths = segments.map((seg) => {
     if (seg.length === 1) {
       const p = seg[0];
-      const color = p.s.available <= THRESHOLD ? '#ff5555' : '#7ec87e';
+      const color = p.s.available <= THRESHOLD ? '#ff5555' : '#99cc99';
       return `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5" fill="${color}" />`;
     }
     const lineD = seg.map((p, idx) => `${idx === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
     const areaD = `${lineD} L${seg[seg.length - 1].x.toFixed(1)},${(pad.top + plotH).toFixed(1)} L${seg[0].x.toFixed(1)},${(pad.top + plotH).toFixed(1)} Z`;
     return `<path d="${areaD}" fill="url(#areaGrad)" />
-      <path d="${lineD}" fill="none" stroke="#9c9" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />`;
+      <path d="${lineD}" fill="none" stroke="#99cc99" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />`;
   }).join('');
 
   const lowDots = pts
     .filter((p) => p.s.available <= THRESHOLD)
-    .map((p) => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="2.6" fill="#ff5555" />`)
+    .map((p) => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="2.8" fill="#ff5555" />`)
     .join('');
 
   const gridHtml = yTicks.map((v) => {
     const y = yOf(v).toFixed(1);
-    return `<line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="#232323" stroke-width="1" />
-      <text x="${pad.left - 6}" y="${(parseFloat(y) + 3).toFixed(1)}" text-anchor="end" fill="#666" font-size="9.5">${v}</text>`;
+    return `<line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="#222222" stroke-width="1" />
+      <text x="${pad.left - 7}" y="${(parseFloat(y) + 3.5).toFixed(1)}" text-anchor="end" fill="#737373" font-size="10" font-family="ui-monospace, monospace">${v}</text>`;
   }).join('');
 
   const xTicksHtml = ticks.map((t) => {
     const x = xOf(t.m).toFixed(1);
-    return `<text x="${x}" y="${H - 6}" text-anchor="middle" fill="#777" font-size="9.5">${t.label}</text>`;
+    return `<text x="${x}" y="${H - 5}" text-anchor="middle" fill="#737373" font-size="10" font-family="ui-monospace, monospace">${t.label}</text>`;
   }).join('');
 
-  const svg = `<svg class="chart-svg" id="day-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+  const svg = `<svg class="chart-svg" id="day-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">
     <defs>
       <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#7ec87e" stop-opacity="0.28" />
-        <stop offset="100%" stop-color="#7ec87e" stop-opacity="0.02" />
+        <stop offset="0%" stop-color="#99cc99" stop-opacity="0.18" />
+        <stop offset="100%" stop-color="#99cc99" stop-opacity="0" />
       </linearGradient>
     </defs>
     ${gridHtml}
     <line x1="${pad.left}" y1="${threshY.toFixed(1)}" x2="${W - pad.right}" y2="${threshY.toFixed(1)}"
-          stroke="#ff5555" stroke-opacity="0.6" stroke-dasharray="4 3" stroke-width="1" />
+          stroke="#ff5555" stroke-opacity="0.55" stroke-dasharray="3 3" stroke-width="1" />
     ${paths}
     ${lowDots}
-    <line id="hover-line" x1="0" y1="${pad.top}" x2="0" y2="${pad.top + plotH}" stroke="#eee" stroke-opacity="0" stroke-width="1" />
-    <circle id="hover-dot" cx="0" cy="0" r="4" fill="#eee" opacity="0" />
+    <line id="hover-line" x1="0" y1="${pad.top}" x2="0" y2="${pad.top + plotH}" stroke="#eeeeee" stroke-opacity="0" stroke-width="1" />
+    <circle id="hover-dot" cx="0" cy="0" r="3.8" fill="#eeeeee" opacity="0" />
     ${xTicksHtml}
   </svg>`;
 
@@ -449,15 +832,16 @@ function buildChartSvg(snaps, maxCap) {
 
 function renderDayDetail(daysMap) {
   const dt = new Date(selectedDate + 'T00:00:00Z');
-  document.getElementById('day-title').textContent = dt.toLocaleDateString('da-DK', {
+  const rawDayTitle = dt.toLocaleDateString('da-DK', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
     year: 'numeric',
     timeZone: 'UTC',
   });
+  document.getElementById('day-title').textContent = capFirst(rawDayTitle);
   document.getElementById('day-sub').textContent =
-    activeWindow === 'morning' ? 'Viser morgen-vindue (07:00–09:00)' : 'Viser hele døgnet (00:00–24:00)';
+    activeWindow === 'morning' ? 'Morgen-vindue · 07:00–09:00' : 'Hele døgnet · 00:00–24:00';
 
   const container = document.getElementById('day-content');
   const snaps = filterSnapshots(daysMap[selectedDate]);
@@ -476,46 +860,48 @@ function renderDayDetail(daysMap) {
     if (s.max > maxCap) maxCap = s.max;
   }
 
+  const minIsLow = minSnap.available <= THRESHOLD;
   const { svg, pts, W } = buildChartSvg(snaps, maxCap);
 
   const rows = snaps.map((s) => {
     const pct = s.max > 0 ? Math.max(0, Math.min(100, (s.available / s.max) * 100)) : 0;
-    const cls = s.available <= THRESHOLD ? 'low' : (s.available <= MID_THRESHOLD ? 'mid' : '');
-    const trCls = s.available <= THRESHOLD ? ' class="low"' : '';
-    return `<tr${trCls}>
+    const isLow = s.available <= THRESHOLD;
+    return `<tr${isLow ? ' class="low"' : ''}>
       <td class="time">${s.time}</td>
-      <td class="bar-cell"><div class="mini-bar-track"><div class="mini-bar-fill ${cls}" style="width:${pct.toFixed(1)}%"></div></div></td>
-      <td class="count">${s.available} / ${s.max}</td>
+      <td class="bar-cell"><div class="mini-bar-track"><div class="mini-bar-fill${isLow ? ' low' : ''}" style="width:${pct.toFixed(1)}%"></div></div></td>
+      <td class="count">${s.available}<span class="denom"> / ${s.max}</span></td>
     </tr>`;
   }).join('');
 
   container.innerHTML = `
-    <div class="stats">
-      <div class="stat">
-        <div class="stat-label">Laveste</div>
-        <div class="stat-val${minSnap.available <= THRESHOLD ? ' low' : ''}">${minSnap.available}</div>
-        <div class="stat-meta">kl. ${minSnap.time}</div>
+    <div class="kv-strip">
+      <div class="kv">
+        <div class="kv-label">Laveste</div>
+        <div class="kv-val ${minIsLow ? 'low' : 'ok'}">${minSnap.available}</div>
+        <div class="kv-meta">kl. ${minSnap.time}</div>
       </div>
-      <div class="stat">
-        <div class="stat-label">Højeste</div>
-        <div class="stat-val">${maxSnap.available}</div>
-        <div class="stat-meta">kl. ${maxSnap.time}</div>
+      <div class="kv">
+        <div class="kv-label">Højeste</div>
+        <div class="kv-val">${maxSnap.available}</div>
+        <div class="kv-meta">kl. ${maxSnap.time}</div>
       </div>
-      <div class="stat">
-        <div class="stat-label">Målinger</div>
-        <div class="stat-val">${snaps.length}</div>
-        <div class="stat-meta">af ${maxCap} pladser</div>
+      <div class="kv">
+        <div class="kv-label">Målinger</div>
+        <div class="kv-val">${snaps.length}</div>
+        <div class="kv-meta">af ${maxCap}</div>
       </div>
     </div>
-    <div class="chart-wrap">
+    <div class="chart-section">
       <div class="chart-readout">
-        <span id="readout-time">Hold over grafen for detaljer</span>
-        <span id="readout-val">Grænse: ${THRESHOLD}</span>
+        <span id="readout-time">Hold over grafen</span>
+        <span id="readout-val">Grænse ${THRESHOLD}</span>
       </div>
       ${svg}
     </div>
-    <div class="table-scroll">
-      <table class="history-table"><tbody>${rows}</tbody></table>
+    <div class="table-wrap">
+      <div class="table-scroll">
+        <table class="history-table"><tbody>${rows}</tbody></table>
+      </div>
     </div>
   `;
 
@@ -537,22 +923,23 @@ function renderDayDetail(daysMap) {
         nearest = p;
       }
     }
+    const dotColor = nearest.s.available <= THRESHOLD ? '#ff5555' : '#99cc99';
     hoverLine.setAttribute('x1', nearest.x.toFixed(1));
     hoverLine.setAttribute('x2', nearest.x.toFixed(1));
-    hoverLine.setAttribute('stroke-opacity', '0.35');
+    hoverLine.setAttribute('stroke-opacity', '0.3');
     hoverDot.setAttribute('cx', nearest.x.toFixed(1));
     hoverDot.setAttribute('cy', nearest.y.toFixed(1));
-    hoverDot.setAttribute('fill', nearest.s.available <= THRESHOLD ? '#ff5555' : '#9c9');
+    hoverDot.setAttribute('fill', dotColor);
     hoverDot.setAttribute('opacity', '1');
-    readoutTime.textContent = `Kl. ${nearest.s.time}`;
-    readoutVal.textContent = `${nearest.s.available} / ${nearest.s.max} ledige`;
+    readoutTime.innerHTML = `<strong>${nearest.s.time}</strong>`;
+    readoutVal.innerHTML = `<strong>${nearest.s.available}</strong> / ${nearest.s.max} ledige`;
   }
 
   function clearHover() {
     hoverLine.setAttribute('stroke-opacity', '0');
     hoverDot.setAttribute('opacity', '0');
-    readoutTime.textContent = 'Hold over grafen for detaljer';
-    readoutVal.textContent = `Grænse: ${THRESHOLD}`;
+    readoutTime.textContent = 'Hold over grafen';
+    readoutVal.textContent = `Grænse ${THRESHOLD}`;
   }
 
   svgEl.addEventListener('pointermove', (e) => updateHover(e.clientX));
